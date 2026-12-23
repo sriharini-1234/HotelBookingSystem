@@ -98,12 +98,12 @@ function CustomerPortal({user,onLogout}){
   const [notice,setNotice]=useState('');
   const [live,setLive]=useState(false);
   const refreshRef=useRef(null);
-  const valid=bookingType==='day_use'
+  const valid=tab==='Channel demo'&&bookingType==='day_use'
     ? Boolean(start&&validDayUse(checkInTime,checkOutTime))
     : Boolean(start&&end&&end>start);
 
   const refresh=useCallback(async()=>{
-    if(!valid){setRooms([]);setError(bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
+    if(!valid){setRooms([]);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
     try{
       const [available,ownBookings]=await Promise.all([
         api('/rooms?'+new URLSearchParams(bookingWindow(bookingType,start,end,checkInTime,checkOutTime))),
@@ -254,9 +254,6 @@ function Workspace({user,onLogout}){
   const [loading,setLoading]=useState(true);
   const [staffUsername,setStaffUsername]=useState('');
   const [staffPassword,setStaffPassword]=useState('');
-  const [currentAdminPassword,setCurrentAdminPassword]=useState('');
-  const [newAdminPassword,setNewAdminPassword]=useState('');
-  const [confirmAdminPassword,setConfirmAdminPassword]=useState('');
   const version=useRef(0);
   const refreshRef=useRef(null);
   const valid=bookingType==='day_use'
@@ -270,7 +267,7 @@ function Workspace({user,onLogout}){
       const filters=tab==='Booking history'?appliedBookingFilters:{};
       const query=new URLSearchParams(Object.entries(filters).filter(([,value])=>value));
       const [r,b]=await Promise.all([
-        api('/rooms?'+new URLSearchParams(bookingWindow(bookingType,start,end,checkInTime,checkOutTime))),
+        api('/rooms?'+new URLSearchParams(bookingWindow(tab==='Channel demo'?bookingType:'overnight',start,end,checkInTime,checkOutTime))),
         api('/bookings'+(query.size?'?'+query:''))
       ]);
       if(current!==version.current)return;
@@ -392,24 +389,6 @@ function Workspace({user,onLogout}){
     finally{setBusy(false);}
   }
 
-  async function changeAdminPassword(e){
-    e.preventDefault();
-    if(newAdminPassword!==confirmAdminPassword){
-      setNotice({kind:'bad',text:'The new passwords do not match.'});
-      return;
-    }
-    setBusy(true);setNotice('');
-    try{
-      await api('/auth/change-password',{method:'POST',body:JSON.stringify({
-        current_password:currentAdminPassword,
-        new_password:newAdminPassword
-      })});
-      setNotice({kind:'good',text:'Your password has been changed. Other active sessions were signed out.'});
-      setCurrentAdminPassword('');setNewAdminPassword('');setConfirmAdminPassword('');
-    }catch(e){setNotice({kind:'bad',text:e.message});}
-    finally{setBusy(false);}
-  }
-
   async function logout(){
     try{await api('/auth/logout',{method:'POST'});onLogout();}
     catch(e){setError(e.message);}
@@ -436,14 +415,6 @@ function Workspace({user,onLogout}){
         </section>
         <section className="panel staff-list"><div className="section-title"><h2>Staff accounts</h2><button className="secondary" onClick={loadStaff}>Refresh</button></div>
           <div className="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Created</th></tr></thead><tbody>{staff.map(member=><tr key={member.id}><td>{member.username}</td><td><span className="pill available">{member.role}</span></td><td>{new Date(member.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>
-        </section>
-        <section className="panel staff-form"><h2>Change your password</h2><p>Choose a new password with at least 8 characters. Your current session stays signed in.</p>
-          <form onSubmit={changeAdminPassword}>
-            <PasswordField id="current-admin-password" label="Current password" autoComplete="current-password" value={currentAdminPassword} onChange={e=>setCurrentAdminPassword(e.target.value)}/>
-            <PasswordField id="new-admin-password" label="New password" autoComplete="new-password" minLength={8} value={newAdminPassword} onChange={e=>setNewAdminPassword(e.target.value)}/>
-            <PasswordField id="confirm-admin-password" label="Confirm new password" autoComplete="new-password" minLength={8} value={confirmAdminPassword} onChange={e=>setConfirmAdminPassword(e.target.value)}/>
-            <button className="primary" disabled={busy}>Change password</button>
-          </form>
         </section>
       </section>:tab==='Channel demo'?<section className="panel simulator">
         <div className="simulator-intro"><span className="eyebrow">SHARED INVENTORY DEMO</span><h2>Three channels, one room</h2><p>Send simultaneous booking attempts through the same API. The database should confirm at most one booking and reject conflicting attempts.</p></div>
@@ -481,22 +452,15 @@ function Workspace({user,onLogout}){
         </div>
         {tab==='Availability'?<>
           <section className="panel filters">
-            <div><label htmlFor="staff-booking-type">Booking type</label><select id="staff-booking-type" value={bookingType} onChange={e=>{const type=e.target.value;setBookingType(type);setEnd(type==='day_use'?start:nextDate(start));setCheckInTime('09:00');setCheckOutTime('10:00');}}><option value="overnight">Overnight stay</option><option value="day_use">Day use (09:00–17:00)</option></select></div>
-            {bookingType==='day_use'?<>
-              <div><label htmlFor="staff-day-date">Date</label><input id="staff-day-date" type="date" value={start} onChange={e=>{setStart(e.target.value);setEnd(e.target.value);}}/></div>
-              <div><label htmlFor="staff-day-start">Start time</label><input id="staff-day-start" type="time" min="09:00" max="16:00" step="900" value={checkInTime} onChange={e=>setCheckInTime(e.target.value)}/></div>
-              <div><label htmlFor="staff-day-end">End time</label><input id="staff-day-end" type="time" min={timeAfter(checkInTime,60)} max="17:00" step="900" value={checkOutTime} onChange={e=>setCheckOutTime(e.target.value)}/></div>
-            </>:<>
-              <div><label htmlFor="start">Check-in</label><input id="start" type="date" value={start} onChange={e=>setStart(e.target.value)}/></div>
-              <div><label htmlFor="end">Check-out</label><input id="end" type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>
-            </>}
+            <div><label htmlFor="start">Check-in</label><input id="start" type="date" value={start} onChange={e=>setStart(e.target.value)}/></div>
+            <div><label htmlFor="end">Check-out</label><input id="end" type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>
             <div className="refresh"><span>{lastUpdate?'Updated '+lastUpdate.toLocaleTimeString():live?'Waiting for availability':'Connecting to service'}</span><button className="secondary" onClick={refresh} disabled={!valid}>Refresh</button></div>
           </section>
           <div className="section-title"><h2>Select a room</h2><span>{live?'Updates pushed instantly':'Automatic refresh every 30 seconds while reconnecting'}</span></div>
           {loading&&<p className="muted">Loading room availability…</p>}
           <div className="room-grid">{rooms.map(r=><article className="room panel" key={r.id}>
             <div className="room-top"><span className="room-num">ROOM {r.room_number}</span><span className={'pill '+(r.available?'available':'unavailable')}>{r.available?'Available':'Booked'}</span></div>
-            <h3>{r.room_type}</h3><p>Up to {r.capacity} guests · {r.hotel_name}</p><div className="room-bottom"><div><strong>{money(r.nightly_rate)}</strong><small> {rateLabel(bookingType)}</small></div><button className="primary" disabled={!r.available||busy} onClick={()=>{setSelection(r);setGuest('');setNotice('');}}>Book room</button></div>
+            <h3>{r.room_type}</h3><p>Up to {r.capacity} guests · {r.hotel_name}</p><div className="room-bottom"><div><strong>{money(r.nightly_rate)}</strong><small> {rateLabel('overnight')}</small></div><button className="primary" disabled={!r.available||busy} onClick={()=>{setBookingType('overnight');setSelection(r);setGuest('');setNotice('');}}>Book room</button></div>
           </article>)}</div>
           {!loading&&!rooms.length&&!error&&<p>No rooms in inventory.</p>}
         </>:<section className="panel history">
