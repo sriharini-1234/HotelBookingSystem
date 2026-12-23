@@ -1,0 +1,86 @@
+.simulator {
+  padding: 24px;
+}
+
+.simulator-intro {
+  max-width: 720px;
+}
+
+.simulator-intro h2 {
+  margin-top: 6px;
+  font-size: 24px;
+}
+
+.simulator-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.simulator-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e8edef;
+  color: #637580;
+  font-size: 13px;
+}
+
+.simulator-action button {
+  margin-left: auto;
+}
+
+.simulator-warning {
+  color: #a54437;
+}
+
+.simulation-results {
+  margin-top: 24px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #f1f5f5;
+}
+
+.simulation-results h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.simulation-results ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simulation-results li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.simulation-results li small {
+  flex-basis: 100%;
+  color: #a54437;
+}
+
+@media (max-width: 700px) {
+  .simulator-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .simulator-action {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .simulator-action button {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+}
