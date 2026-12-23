@@ -20,7 +20,7 @@ Wait until services are healthy. Open:
 - FastAPI Swagger documentation: http://localhost:8001/docs
 - Database health: http://localhost:8001/api/health
 
-Sign in with the initial admin account for staff access, or choose **Create a customer account** to register as a guest. Customers can browse rooms, create website reservations, view their own bookings, and cancel their own reservations. Staff accounts remain separate; the initial admin account is created the first time the backend starts, and admins can create receptionist accounts from **Staff access**. The admin can change their password from that page; the new password is stored in the database, and changing the `.env` value later will not reset it. Admins can open **Channel demo** and send simultaneous website, front-desk, and travel-site booking requests for the same room and dates. The winning request creates a real demo booking in the local database; cancel it from **Booking history** after the demonstration to release the room. A confirmed booking or cancellation pushes an immediate availability refresh to connected screens. A 30-second polling fallback is used if the WebSocket disconnects. If a stale screen submits a conflicting booking, the database still rejects it with HTTP 409: Room just taken.
+Sign in with the initial admin account for staff access, or choose **Create a customer account** to register as a guest. Customers can browse rooms, create website reservations, view their own bookings, and cancel their own reservations. Staff accounts remain separate; the initial admin account is created the first time the backend starts, and admins can create receptionist accounts from **Staff access**. Admin passwords are bootstrapped from `.env` only when the admin account is first created. Admins can open **Channel demo** and send simultaneous website, front-desk, and travel-site booking requests for the same room and dates. The winning request creates a real demo booking in the local database; cancel it from **Booking history** after the demonstration to release the room. A confirmed booking or cancellation pushes an immediate availability refresh to connected screens. A 30-second polling fallback is used if the WebSocket disconnects. If a stale screen submits a conflicting booking, the database still rejects it with HTTP 409: Room just taken.
 
 ### Local admin login
 - Username: `admin`
@@ -60,6 +60,21 @@ npm install
 npm run dev
 ```
 If needed, copy frontend/.env.example to frontend/.env and set VITE_API_URL to the backend base URL. The Docker setup uses host port 8001 for the API, 5174 for the frontend, and 5433 for PostgreSQL so it can run alongside other local services. CORS_ORIGINS is configurable on the backend. For production frontend builds, run npm run build.
+
+## Vercel production deployment
+Deploy the frontend and backend as separate Vercel projects. Set the frontend project's **Root Directory** to `frontend`; its build command is `npm run build` and its output directory is `dist`. The `frontend/vercel.json` rewrite proxies `/api/*` requests to the backend project so browser API calls remain same-origin.
+
+Set these Production environment variables in the frontend project:
+- `VITE_API_URL=/api`
+
+Set these Production environment variables in the backend project:
+- `DATABASE_URL`: the Neon pooled connection string
+- `ADMIN_USERNAME`: the initial administrator username
+- `ADMIN_PASSWORD`: a unique password of at least eight characters
+- `COOKIE_SECURE=true`
+- `CORS_ORIGINS`: include the frontend's exact HTTPS origin and any local development origins that are needed
+
+Do not commit database connection strings or passwords. Redeploy the relevant project after changing its environment variables. The API's `SameSite=Lax` session cookie works with the same-origin rewrite; direct cross-origin frontend-to-backend requests require additional cookie and CORS configuration. Vercel WebSockets can disconnect when a function reaches its duration limit, and the in-memory connection manager does not broadcast across function instances. The client reconnects and polls availability every 30 seconds; guaranteed cross-instance fan-out requires a shared event broker.
 
 ## Technical architecture
 React (Vite, CSS, fetch and WebSockets) → FastAPI (Python, Pydantic) → SQLAlchemy / psycopg → PostgreSQL.

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { API_BASE, api } from './api';
+import { api, websocketUrl } from './api';
 import './style.css';
 import './booking-filters.css';
 import './simulator.css';
@@ -98,12 +98,12 @@ function CustomerPortal({user,onLogout}){
   const [notice,setNotice]=useState('');
   const [live,setLive]=useState(false);
   const refreshRef=useRef(null);
-  const valid=tab==='Channel demo'&&bookingType==='day_use'
+  const valid=bookingType==='day_use'
     ? Boolean(start&&validDayUse(checkInTime,checkOutTime))
     : Boolean(start&&end&&end>start);
 
   const refresh=useCallback(async()=>{
-    if(!valid){setRooms([]);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
+    if(!valid){setRooms([]);setError(bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
     try{
       const [available,ownBookings]=await Promise.all([
         api('/rooms?'+new URLSearchParams(bookingWindow(bookingType,start,end,checkInTime,checkOutTime))),
@@ -126,7 +126,7 @@ function CustomerPortal({user,onLogout}){
     let socket;
     const connect=()=>{
       if(closed)return;
-      socket=new WebSocket(API_BASE.replace(/^http/,'ws')+'/ws');
+      socket=new WebSocket(websocketUrl());
       socket.onopen=()=>{
         setLive(true);retryDelay=1000;
         heartbeat=setInterval(()=>{if(socket.readyState===WebSocket.OPEN)socket.send('ping');},30000);
@@ -256,12 +256,12 @@ function Workspace({user,onLogout}){
   const [staffPassword,setStaffPassword]=useState('');
   const version=useRef(0);
   const refreshRef=useRef(null);
-  const valid=bookingType==='day_use'
+  const valid=tab==='Channel demo'&&bookingType==='day_use'
     ? Boolean(start&&validDayUse(checkInTime,checkOutTime))
     : Boolean(start&&end&&end>start);
 
   const refresh=useCallback(async()=>{
-    if(!valid){setRooms([]);setError(bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
+    if(!valid){setRooms([]);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
     const current=++version.current;
     try{
       const filters=tab==='Booking history'?appliedBookingFilters:{};
@@ -295,7 +295,7 @@ function Workspace({user,onLogout}){
     let socket;
     const connect=()=>{
       if(closed)return;
-      socket=new WebSocket(API_BASE.replace(/^http/,'ws')+'/ws');
+      socket=new WebSocket(websocketUrl());
       socket.onopen=()=>{
         setLive(true);retryDelay=1000;
         heartbeat=setInterval(()=>{if(socket.readyState===WebSocket.OPEN)socket.send('ping');},30000);

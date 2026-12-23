@@ -1,4 +1,10 @@
 export const API_BASE = (import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8001/api`).replace(/\/$/, '');
+export function websocketUrl() {
+  const url = new URL(`${API_BASE}/ws`, window.location.origin);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.toString();
+}
+
 export async function api(path, options={}) {
   let response;
   try {
