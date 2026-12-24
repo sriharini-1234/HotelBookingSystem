@@ -256,6 +256,7 @@ function Workspace({user,onLogout}){
   const [staffPassword,setStaffPassword]=useState('');
   const version=useRef(0);
   const refreshRef=useRef(null);
+  const previousTab=useRef(tab);
   const valid=tab==='Channel demo'&&bookingType==='day_use'
     ? Boolean(start&&validDayUse(checkInTime,checkOutTime))
     : Boolean(start&&end&&end>start);
@@ -279,8 +280,15 @@ function Workspace({user,onLogout}){
 
   useEffect(()=>{refreshRef.current=refresh;},[refresh]);
   useEffect(()=>{
-    setSelection(null);refresh();
-  },[refresh]);
+    const previous=previousTab.current;
+    previousTab.current=tab;
+    setSelection(null);
+    if(
+      !Object.values(appliedBookingFilters).some(Boolean)
+      && ((previous==='Availability'&&tab==='Booking history')||(previous==='Booking history'&&tab==='Availability'))
+    )return;
+    refresh();
+  },[refresh,tab,appliedBookingFilters]);
   useEffect(()=>{
     if(!rooms.some(room=>room.available&&String(room.id)===simulationRoom)){
       const firstAvailable=rooms.find(room=>room.available);
