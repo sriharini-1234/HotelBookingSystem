@@ -439,7 +439,7 @@ function Workspace({user,onLogout}){
           </>}
           <div><label htmlFor="sim-room">Room all channels request</label><select id="sim-room" value={simulationRoom} onChange={e=>setSimulationRoom(e.target.value)} disabled={!rooms.some(room=>room.available)}>{rooms.filter(room=>room.available).map(room=><option key={room.id} value={String(room.id)}>Room {room.room_number} · {room.room_type}</option>)}</select></div>
         </div>
-        <div className="simulator-action"><span className={'dot '+(live?'online':'')}/>{live?'Live updates connected':'Waiting for live connection'}<button className="primary" disabled={busy||!valid||!simulationRoom||!live} onClick={simulateChannelRace}>{busy?'Sending requests…':'Run simultaneous channel test'}</button></div>
+        <div className="simulator-action"><span className={'dot '+(live?'online':'')}/>{live?'Live updates connected':'Waiting for live connection'}<button className="primary" disabled={busy||!valid||!simulationRoom} onClick={simulateChannelRace}>{busy?'Sending requests…':'Run simultaneous channel test'}</button></div>
         {!valid&&<p className="simulator-warning">Check-out must be after check-in.</p>}
         {!rooms.some(room=>room.available)&&lastUpdate&&<p className="simulator-warning">No rooms are available for these dates. Choose another date range to run the test.</p>}
         {simulationResults.length>0&&<div className="simulation-results" aria-live="polite">

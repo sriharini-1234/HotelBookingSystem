@@ -56,6 +56,10 @@
   text-align: right;
 }
 
+.password-control .password-toggle {
+  margin-top: 0;
+}
+
 .password-toggle:hover {
   background: #eef3f3;
 }
