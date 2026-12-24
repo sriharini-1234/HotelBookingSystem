@@ -30,7 +30,7 @@
 
 .password-control input {
   margin-bottom: 0;
-  padding-right: 64px;
+  padding-right: 92px;
 }
 
 .password-control input::-ms-reveal,
@@ -43,14 +43,17 @@
   top: 50%;
   right: 8px;
   transform: translateY(-50%);
+  z-index: 1;
+  width: 84px;
   border: 0;
   border-radius: 5px;
-  background: transparent;
+  background: #fff;
   color: #226958;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
   padding: 5px 7px;
+  text-align: right;
 }
 
 .password-toggle:hover {
