@@ -289,12 +289,6 @@ function Workspace({user,onLogout}){
     )return;
     refresh();
   },[refresh,tab,appliedBookingFilters]);
-  useEffect(()=>{
-    if(!rooms.some(room=>room.available&&String(room.id)===simulationRoom)){
-      const firstAvailable=rooms.find(room=>room.available);
-      setSimulationRoom(firstAvailable?String(firstAvailable.id):'');
-    }
-  },[rooms,simulationRoom]);
 
   useEffect(()=>{
     let closed=false;
@@ -366,7 +360,7 @@ function Workspace({user,onLogout}){
   }
 
   async function simulateChannelRace(){
-    const room=rooms.find(item=>String(item.id)===simulationRoom&&item.available);
+    const room=rooms.find(item=>String(item.id)===selectedSimulationRoom&&item.available);
     if(!room||!valid||busy)return;
     if(!window.confirm('Send simultaneous demo booking requests from Website, Front desk and Travel site? One confirmed demo booking may remain in history; cancel it there to release the room.'))return;
     setBusy(true);setSimulationResults([]);
@@ -406,6 +400,10 @@ function Workspace({user,onLogout}){
   const count=rooms.filter(r=>r.available).length;
   const confirmed=reservations.filter(r=>r.status==='confirmed').length;
   const cancelled=reservations.filter(r=>r.status==='cancelled').length;
+  const availableSimulationRooms=rooms.filter(room=>room.available);
+  const selectedSimulationRoom=availableSimulationRooms.some(room=>String(room.id)===simulationRoom)
+    ?simulationRoom
+    :availableSimulationRooms.length?String(availableSimulationRooms[0].id):'';
   return <div className="shell">
     <aside>
       <div className="brand"><span className="brandmark">H</span><div>Harbor &amp; Pine<small>RESERVATIONS</small></div></div>
@@ -437,9 +435,9 @@ function Workspace({user,onLogout}){
             <div><label htmlFor="sim-start">Check-in</label><input id="sim-start" type="date" value={start} onChange={e=>setStart(e.target.value)}/></div>
             <div><label htmlFor="sim-end">Check-out</label><input id="sim-end" type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>
           </>}
-          <div><label htmlFor="sim-room">Room all channels request</label><select id="sim-room" value={simulationRoom} onChange={e=>setSimulationRoom(e.target.value)} disabled={!rooms.some(room=>room.available)}>{rooms.filter(room=>room.available).map(room=><option key={room.id} value={String(room.id)}>Room {room.room_number} · {room.room_type}</option>)}</select></div>
+          <div><label htmlFor="sim-room">Room all channels request</label><select id="sim-room" value={selectedSimulationRoom} onChange={e=>setSimulationRoom(e.target.value)} disabled={!availableSimulationRooms.length}>{availableSimulationRooms.map(room=><option key={room.id} value={String(room.id)}>Room {room.room_number} · {room.room_type}</option>)}</select></div>
         </div>
-        <div className="simulator-action"><span className={'dot '+(live?'online':'')}/>{live?'Live updates connected':'Waiting for live connection'}<button className="primary" disabled={busy||!valid||!simulationRoom} onClick={simulateChannelRace}>{busy?'Sending requests…':'Run simultaneous channel test'}</button></div>
+        <div className="simulator-action"><span className={'dot '+(live?'online':'')}/>{live?'Live updates connected':'Waiting for live connection'}<button className="primary" disabled={busy||!valid||!selectedSimulationRoom} onClick={simulateChannelRace}>{busy?'Sending requests…':'Run simultaneous channel test'}</button></div>
         {!valid&&<p className="simulator-warning">Check-out must be after check-in.</p>}
         {!rooms.some(room=>room.available)&&lastUpdate&&<p className="simulator-warning">No rooms are available for these dates. Choose another date range to run the test.</p>}
         {simulationResults.length>0&&<div className="simulation-results" aria-live="polite">
