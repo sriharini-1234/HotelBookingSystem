@@ -33,6 +33,11 @@
   padding-right: 64px;
 }
 
+.password-control input::-ms-reveal,
+.password-control input::-ms-clear {
+  display: none !important;
+}
+
 .password-toggle {
   position: absolute;
   top: 50%;

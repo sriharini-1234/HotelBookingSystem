@@ -261,6 +261,7 @@ function Workspace({user,onLogout}){
     : Boolean(start&&end&&end>start);
 
   const refresh=useCallback(async()=>{
+    setLoading(true);
     if(!valid){setRooms([]);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
     const current=++version.current;
     try{
@@ -278,7 +279,7 @@ function Workspace({user,onLogout}){
 
   useEffect(()=>{refreshRef.current=refresh;},[refresh]);
   useEffect(()=>{
-    setLoading(true);setLastUpdate(null);setRooms([]);setSelection(null);refresh();
+    setRooms([]);setSelection(null);refresh();
   },[refresh]);
   useEffect(()=>{
     if(!rooms.some(room=>room.available&&String(room.id)===simulationRoom)){
@@ -454,7 +455,7 @@ function Workspace({user,onLogout}){
           <section className="panel filters">
             <div><label htmlFor="start">Check-in</label><input id="start" type="date" value={start} onChange={e=>setStart(e.target.value)}/></div>
             <div><label htmlFor="end">Check-out</label><input id="end" type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></div>
-            <div className="refresh"><span>{lastUpdate?'Updated '+lastUpdate.toLocaleTimeString():live?'Waiting for availability':'Connecting to service'}</span><button className="secondary" onClick={refresh} disabled={!valid}>Refresh</button></div>
+            <div className="refresh"><span>{loading?'Refreshing…':lastUpdate?'Updated '+lastUpdate.toLocaleTimeString():live?'Waiting for availability':'Connecting to service'}</span><button className="secondary" onClick={refresh} disabled={!valid}>Refresh</button></div>
           </section>
           <div className="section-title"><h2>Select a room</h2><span>{live?'Updates pushed instantly':'Automatic refresh every 30 seconds while reconnecting'}</span></div>
           {loading&&<p className="muted">Loading room availability…</p>}
@@ -473,8 +474,9 @@ function Workspace({user,onLogout}){
             <div className="booking-search"><label htmlFor="filter-search">Guest or booking number</label><input id="filter-search" type="search" placeholder="Search reservations" value={bookingFilters.search} onChange={e=>setBookingFilters({...bookingFilters,search:e.target.value})}/></div>
             <div className="booking-filter-actions"><button className="primary" type="submit" disabled={Boolean(bookingFilters.stay_start&&bookingFilters.stay_end&&bookingFilters.stay_end<=bookingFilters.stay_start)}>Apply filters</button><button className="secondary" type="button" onClick={resetBookingFilters}>Reset</button></div>
           </form>
+          {loading&&<p className="muted" role="status">{reservations.length?'Refreshing reservations…':'Loading reservations…'}</p>}
           <div className="table-wrap"><table><thead><tr><th>Booking</th><th>Guest / room</th><th>Stay</th><th>Channel</th><th>Status</th><th>Action</th></tr></thead><tbody>{reservations.map(b=><tr key={b.id}><td>#{b.id}</td><td>{b.guest_name}<small>Room {b.room_number}</small></td><td>{stayLabel(b)}</td><td>{channels[b.channel]}</td><td><span className={'pill '+(b.status==='confirmed'?'available':'unavailable')}>{b.status}</span></td><td>{b.status==='confirmed'&&<button className="secondary" disabled={busy} onClick={()=>cancelBooking(b)}>Cancel</button>}</td></tr>)}</tbody></table></div>
-          {!reservations.length&&<p className="muted">No bookings match these filters.</p>}</section>}
+          {!loading&&!reservations.length&&!error&&<p className="muted">No bookings match these filters.</p>}</section>}
       </>}
       <p className="footnote">Availability is indicative until confirmed by the database. The database prevents overlapping confirmed bookings.</p>
     </main>
