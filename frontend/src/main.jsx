@@ -262,7 +262,7 @@ function Workspace({user,onLogout}){
 
   const refresh=useCallback(async()=>{
     setLoading(true);
-    if(!valid){setRooms([]);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
+    if(!valid){setRooms([]);setLastUpdate(null);setError(tab==='Channel demo'&&bookingType==='day_use'?'Choose day-use times between 09:00 and 17:00, at least one hour apart.':'Check-out must be after check-in.');setLoading(false);return;}
     const current=++version.current;
     try{
       const filters=tab==='Booking history'?appliedBookingFilters:{};
@@ -279,7 +279,7 @@ function Workspace({user,onLogout}){
 
   useEffect(()=>{refreshRef.current=refresh;},[refresh]);
   useEffect(()=>{
-    setRooms([]);setSelection(null);refresh();
+    setSelection(null);refresh();
   },[refresh]);
   useEffect(()=>{
     if(!rooms.some(room=>room.available&&String(room.id)===simulationRoom)){
@@ -461,7 +461,7 @@ function Workspace({user,onLogout}){
           {loading&&<p className="muted">Loading room availability…</p>}
           <div className="room-grid">{rooms.map(r=><article className="room panel" key={r.id}>
             <div className="room-top"><span className="room-num">ROOM {r.room_number}</span><span className={'pill '+(r.available?'available':'unavailable')}>{r.available?'Available':'Booked'}</span></div>
-            <h3>{r.room_type}</h3><p>Up to {r.capacity} guests · {r.hotel_name}</p><div className="room-bottom"><div><strong>{money(r.nightly_rate)}</strong><small> {rateLabel('overnight')}</small></div><button className="primary" disabled={!r.available||busy} onClick={()=>{setBookingType('overnight');setSelection(r);setGuest('');setNotice('');}}>Book room</button></div>
+            <h3>{r.room_type}</h3><p>Up to {r.capacity} guests · {r.hotel_name}</p><div className="room-bottom"><div><strong>{money(r.nightly_rate)}</strong><small> {rateLabel('overnight')}</small></div><button className="primary" disabled={!r.available||busy||loading} onClick={()=>{setBookingType('overnight');setSelection(r);setGuest('');setNotice('');}}>Book room</button></div>
           </article>)}</div>
           {!loading&&!rooms.length&&!error&&<p>No rooms in inventory.</p>}
         </>:<section className="panel history">
